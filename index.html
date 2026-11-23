@@ -91,7 +91,15 @@
                         <p id="unit-banner-sub" class="text-xs text-slate-600">Confira a lista abaixo. Caso precise alterar cargo/vínculo/dados, excluir desligados ou incluir novos colaboradores (com CPF), utilize os botões abaixo.</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <span id="regional-auth-badge" class="hidden px-3 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-check text-emerald-700"></i>
+                        <span id="regional-auth-badge-text">Regional Liberada</span>
+                    </span>
+                    <button type="button" onclick="bloquearSessaoRegional()" id="btn-sair-regional" class="hidden bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1" title="Bloquear acesso desta regional">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Sair</span>
+                    </button>
                     <button type="button" onclick="abrirFormularioNovo()" class="bg-[#0046ad] hover:bg-[#00388a] text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
                         <i class="fa-solid fa-user-plus"></i>
                         <span>+ Incluir Novo Colaborador</span>
@@ -283,6 +291,27 @@
                         <input type="text" id="col-telefone" placeholder="(00) 90000-0000" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0046ad]">
                     </div>
 
+                    <!-- Transferência de Unidade (UF + Unidade / Clínica) -->
+                    <div id="field-transferencia-box" class="sm:col-span-2 lg:col-span-4 bg-blue-50/80 border border-blue-200 rounded-xl p-3.5">
+                        <div class="flex items-center gap-2 mb-2.5">
+                            <i class="fa-solid fa-right-left text-[#0046ad]"></i>
+                            <span class="text-xs font-extrabold text-[#0046ad] uppercase tracking-wider">Unidade / Transferência do Colaborador ou Médico</span>
+                            <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">(Altere o Estado ou a Unidade abaixo caso tenha ocorrido transferência)</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Estado (UF) de Lotação *</label>
+                                <select id="col-uf" onchange="atualizarUnidadesFormTransferencia()" class="w-full bg-white border border-blue-300 rounded-xl px-3 py-2 text-sm font-bold text-[#0046ad] focus:outline-none focus:ring-2 focus:ring-[#0046ad]">
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Unidade / Clínica de Lotação *</label>
+                                <select id="col-unidade" class="w-full bg-white border border-blue-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0046ad]">
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Gerente Regional -->
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Gerente Regional</label>
@@ -324,6 +353,54 @@
         </section>
 
     </main>
+
+    <!-- MODAL DE ACESSO POR GERENTE REGIONAL (SENHA DA REGIONAL) -->
+    <div id="regional-auth-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-100 text-[#0046ad] flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 text-base">Acesso Restrito à Regional</h3>
+                        <p class="text-xs text-slate-500">Informe a senha do Gerente Regional para liberar a filial</p>
+                    </div>
+                </div>
+                <button type="button" onclick="cancelarAuthRegional()" class="text-slate-400 hover:text-slate-700 p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1">
+                <p class="text-[11px] font-bold uppercase text-slate-500">Filial Selecionada</p>
+                <p id="auth-unit-name" class="text-sm font-extrabold text-slate-900">-</p>
+                <p class="text-xs font-semibold text-[#0046ad] pt-1">
+                    <i class="fa-solid fa-user-tie mr-1"></i> Regional: <span id="auth-manager-name">-</span>
+                </p>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Senha da Regional *</label>
+                    <input type="password" id="regional-password-input" onkeydown="if(event.key==='Enter') validarSenhaRegional()" placeholder="Digite a senha do gestor regional..." class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0046ad]">
+                </div>
+                <p id="regional-error-msg" class="text-xs font-bold text-rose-600 hidden">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Senha incorreta para esta regional. Tente novamente.
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="cancelarAuthRegional()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-xs sm:text-sm font-semibold hover:bg-slate-100 transition">
+                    Cancelar
+                </button>
+                <button type="button" onclick="validarSenhaRegional()" class="bg-[#0046ad] hover:bg-[#00388a] text-white font-bold px-5 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-unlock"></i>
+                    <span>Liberar Acesso</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL ÁREA ADMIN PROTEGIDA POR SENHA (RELATÓRIO COMPLETO COM CPF E TODAS AS CLÍNICAS) -->
     <div id="admin-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4 no-print">
@@ -597,8 +674,10 @@
                 if (Array.isArray(rows) && rows.length > 0) {
                     localStorage.setItem("qualitotal_hc_alteracoes", JSON.stringify(rows));
                     aplicarAlteracoesNaBaseNacional(rows);
-                    if (document.getElementById("uf-select").value && getNomeUnidadeAtiva()) {
-                        carregarUnidadeSelecionada();
+                    const ufAtiva = document.getElementById("uf-select").value;
+                    const unidAtiva = getNomeUnidadeAtiva();
+                    if (ufAtiva && unidAtiva && regionalEstaDesbloqueada(getRegionalKeyDaUnidade(ufAtiva, unidAtiva))) {
+                        carregarUnidadeSelecionada(true);
                     }
                 }
             } catch (err) {
@@ -621,6 +700,136 @@
         }
 
         const ADMIN_PASSWORD = "qualitotal2026";
+
+        // ================= SENHAS POR GERENTE REGIONAL (ACESSO RESTRITO POR FILIAL) =================
+        const REGIONAIS_CONFIG = {
+            "adriana":  { nome: "Adriana Fabrício",  senha: "adriana2027",  ufs: ["AM", "PA", "MA", "PI", "PE", "PB"] },
+            "adriano":  { nome: "Adriano Alves",     senha: "adriano2027",  ufs: ["CE", "BA", "AL", "RN", "SE"] },
+            "aline":    { nome: "Aline Brito",       senha: "aline2027",    ufs: ["MG", "RJ"] },
+            "gislaine": { nome: "Gislaine Bueno",    senha: "gislaine2027", ufs: ["PR", "SC", "RS"] },
+            "kelly":    { nome: "Kelly Pires",       senha: "kelly2027",    ufs: ["GO", "DF", "MT", "MS"] },
+            "isis":     { nome: "Isis Vasconcelos",  senha: "isis2027",     ufs: ["SP"] },
+            "karina":   { nome: "Karina Rocha",      senha: "karina2027",   ufs: ["SP"] },
+            "natalia":  { nome: "Natália Chiari",    senha: "natalia2027",  ufs: ["SP"] },
+            "paulo":    { nome: "Paulo André",       senha: "paulo2027",    ufs: ["SP"] }
+        };
+
+        const UF_TO_REGIONAL = {
+            "AM": "adriana", "PA": "adriana", "MA": "adriana", "PI": "adriana", "PE": "adriana", "PB": "adriana",
+            "CE": "adriano", "BA": "adriano", "AL": "adriano", "RN": "adriano", "SE": "adriano",
+            "MG": "aline",   "RJ": "aline",
+            "PR": "gislaine","SC": "gislaine","RS": "gislaine",
+            "GO": "kelly",   "DF": "kelly",   "MT": "kelly",   "MS": "kelly"
+        };
+
+        const SP_UNIT_TO_REGIONAL = {"ABC - CLÍNICA DIADEMA": "karina", "ABC - CLÍNICA MAUÁ": "karina", "ABC - CLÍNICA RIBEIRÃO PIRES": "karina", "ABC - CLÍNICA SANTO ANDRÉ 1 - IPSA": "karina", "ABC - CLÍNICA SANTO ANDRÉ 2": "karina", "ABC - CLÍNICA SÃO BERNARDO 1": "karina", "ABC - CLÍNICA SÃO BERNARDO 3": "karina", "ABC - CLÍNICA SÃO BERNARDO 4": "karina", "ABC - CLÍNICA SÃO CAETANO": "karina", "Americana - CLÍNICA AMERICANA": "paulo", "Americana - CLÍNICA SUMARÉ": "paulo", "Araraquara - CLÍNICA 9 DE JULHO": "natalia", "Araraquara - CLÍNICA ARARAQUARA": "natalia", "Araraquara - CLÍNICA JARDIM PRIMAVERA": "natalia", "Baixada Santista - CLÍNICA FREI GALVÃO SANTOS": "karina", "Baixada Santista - CLÍNICA FREI GALVÃO SÃO VICENTE": "karina", "Bauru - CLÍNICA RODRIGUES DE ABREU": "natalia", "Campinas - CLÍNICA ANDRADE NEVES 1": "paulo", "Campinas - CLÍNICA ANDRADE NEVES 2": "paulo", "Campinas - CLÍNICA E DIAGNÓSTICO CAMPINAS": "paulo", "Capivari - CLÍNICA CAPIVARI": "natalia", "Clementina - CLÍNICA CLEMENTINA": "isis", "Fernandópolis - CLÍNICA FERNADÓPOLIS": "isis", "Franca - CLÍNICA DE ESPECIALIDADES FRANCA (ANEXO AO HOSPITAL FRANCA)": "isis", "Franca - CLÍNICA FRANCA": "isis", "Guaíra - CLÍNICA GUAÍRA": "isis", "Jaboticabal - CLÍNICA GUARIBA": "isis", "Jaboticabal - CLÍNICA JABOTICABAL": "isis", "Jaboticabal - CLÍNICA PRADÓPOLIS": "isis", "Jacareí - CLÍNICA ATTENTIS": "natalia", "Jaú - CLÍNICA JAÚ": "natalia", "Jundiaí - CLÍNICA JUNDIAÍ": "paulo", "Jundiaí - CLÍNICA POLVILHO": "paulo", "Jundiaí - CLÍNICA VÁRZEA PAULISTA": "paulo", "Limeira - CLÍNICA ESPAÇO SAÚDE II": "natalia", "Limeira - CLÍNICA IRACEMÁPOLIS": "natalia", "Limeira - CLÍNICA TRAJANO DE BARROS": "natalia", "Lins - CLÍNICA LINS CENTRO": "natalia", "Mirassol - CLÍNICA MIRASSOL": "isis", "Orindiúva - CLÍNICA ORINDIÚVA": "isis", "Ouroeste - CLÍNICA OUROESTE": "isis", "Piracicaba - CLÍNICA CAMPOS SALES": "natalia", "Piracicaba - CLÍNICA E DIAGNÓSTICO PRUDENTE DE MORAES": "natalia", "Piracicaba - NOVA OFTALMOLOGIA PIRACICABA": "natalia", "Pirassununga - CLÍNICA PIRASSUNUNGA": "natalia", "Porto Ferreira - CLÍNICA ALCEBÍADES": "isis", "Porto Ferreira - CLÍNICA SANTA RITA": "isis", "Porto Ferreira - CLÍNICA TAMBAÚ": "isis", "Porto Ferreira - CLÍNICA VARGEM GRANDE DO SUL": "isis", "Potirendaba - CLÍNICA POTIRENDABA": "isis", "Ribeirao Preto - PA RIBEIRAO PRETO": "isis", "Ribeirão Preto - ADMINISTRATIVO RIBEIRÃO PRETO - PORTUGAL 545": "isis", "Ribeirão Preto - CLÍNICA GARIBALDI": "isis", "Ribeirão Preto - CLÍNICA LUÍS ANTÔNIO": "isis", "Ribeirão Preto - CLÍNICA MAIS SAÚDE": "isis", "Ribeirão Preto - CLÍNICA MORRO AGUDO": "isis", "Ribeirão Preto - CLÍNICA NOVO HORIZONTE": "isis", "Ribeirão Preto - CLÍNICA NUPORANGA": "isis", "Ribeirão Preto - CLÍNICA SERRANA": "isis", "Santo André - CLÍNICA SANTO ANDRÉ 3": "karina", "Santo André - UNIDADE AVANÇADA SANTO ANDRÉ": "karina", "Sertãozinho - CLÍNICA BARÃO DO RIO BRANCO": "isis", "Sertãozinho - HOSPITAL NETTO CAMPELO": "isis", "Sorocaba - ADMINISTRATIVO SOROCABA - 454": "paulo", "Sorocaba - CLÍNICA ITAVUVU": "paulo", "Sorocaba - CLÍNICA ITÚ": "paulo", "Sorocaba - CLÍNICA PENHA": "paulo", "Sorocaba - CLÍNICA RODRIGUES PACHECO": "paulo", "Sorocaba - CLÍNICA SANTA CLARA": "paulo", "Sorocaba - CLÍNICA TRUJILLO 1": "paulo", "Sorocaba - CLÍNICA TRUJILLO 2": "paulo", "SÃO CARLOS - PA SÃO CARLOS": "natalia", "São Bernardo Do Campo - CENTRO CLINICO PRESTES MAIA": "karina", "São Bernardo do Campo - AMBULATÓRIO DEAMB": "karina", "São Bernardo do Campo - CLÍNICA ABC": "karina", "São Carlos - CLÍNICA GUERINO OSVALDO": "natalia", "São Carlos - CLÍNICA IBATÉ": "natalia", "São José do Rio Preto - CLÍNICA BOA VISTA": "isis", "São José do Rio Preto - CLÍNICA ESPAÇO INFANTIL": "isis", "São José do Rio Preto - CLÍNICA ESPAÇO MAIS SAÚDE": "isis", "São José dos Campos - CLÍNICA CENTRO MÉDICO (ESPECIALIDADES)": "natalia", "São José dos Campos - CLÍNICA PRÓ INFÂNCIA": "natalia", "São Paulo - ADMINISTRATIVO SÃO BERNARDO - DOMOS": "karina", "São Paulo - ADMINISTRATIVO SÃO PAULO - 777": "karina", "São Paulo - ADMINISTRATIVO SÃO PAULO - 867": "karina", "São Paulo - AMBULATÓRIO AUTOMETAL LTDA": "karina", "São Paulo - AMBULATÓRIO DERDIC": "karina", "São Paulo - AMBULATÓRIO DISTRIBUIDORA ALTO MOTIVA": "karina", "São Paulo - AMBULATÓRIO EMP CLIENTES - SEMOP - MED - EQUIPE": "karina", "São Paulo - AMBULATÓRIO LORENZETTI MOOCA": "karina", "São Paulo - AMBULATÓRIO MATRIZ CARREFOUR": "karina", "São Paulo - AMBULATÓRIO MERCEDES": "karina", "São Paulo - AMBULATÓRIO PRODESP": "karina", "São Paulo - AMBULATÓRIO PUC": "karina", "São Paulo - AMBULATÓRIO SAMBAIBA GARAGEM 4": "karina", "São Paulo - AMBULATÓRIO TIETE VEÍCULOS": "karina", "São Paulo - CENTRO CLINICO SÃO MIGUEL": "karina", "São Paulo - CLÍNICA ALPHAVILLE": "paulo", "São Paulo - CLÍNICA ANÁLIA FRANCO": "karina", "São Paulo - CLÍNICA ARUJÁ": "karina", "São Paulo - CLÍNICA AUTONOMISTAS": "paulo", "São Paulo - CLÍNICA BARRA FUNDA": "karina", "São Paulo - CLÍNICA BOSQUE MAIA": "karina", "São Paulo - CLÍNICA CAIEIRAS": "paulo", "São Paulo - CLÍNICA CARAPICUÍBA": "paulo", "São Paulo - CLÍNICA COTIA": "paulo", "São Paulo - CLÍNICA DOM PEDRO": "karina", "São Paulo - CLÍNICA E DIAGNÓSTICO ADOLFO PINHEIRO": "karina", "São Paulo - CLÍNICA E DIAGNÓSTICO CELSO GARCIA": "karina", "São Paulo - CLÍNICA E DIAGNÓSTICO HENRIQUE MAZZEI": "karina", "São Paulo - CLÍNICA E DIAGNÓSTICO ZONA OESTE": "karina", "São Paulo - CLÍNICA GUARULHOS 1": "karina", "São Paulo - CLÍNICA GUARULHOS 2": "karina", "São Paulo - CLÍNICA HERMÍNIO LEMOS": "karina", "São Paulo - CLÍNICA INTERLAGOS": "karina", "São Paulo - CLÍNICA IPIRANGA": "karina", "São Paulo - CLÍNICA ITAPEVI": "paulo", "São Paulo - CLÍNICA ITAQUERA": "karina", "São Paulo - CLÍNICA ITUPEVA": "paulo", "São Paulo - CLÍNICA JANDIRA 2": "paulo", "São Paulo - CLÍNICA JARDIM GUARULHOS": "karina", "São Paulo - CLÍNICA LAPA": "karina", "São Paulo - CLÍNICA MOGI DAS CRUZES": "karina", "São Paulo - CLÍNICA PAULO RIZZO": "paulo", "São Paulo - CLÍNICA PROFESSOR FLAVIANO DE MELO": "karina", "São Paulo - CLÍNICA SANTANA": "karina", "São Paulo - CLÍNICA SANTO ANTÔNIO": "paulo", "São Paulo - CLÍNICA SUZANO": "karina", "São Paulo - CLÍNICA SÃO GABRIEL": "karina", "São Paulo - CLÍNICA TABOÃO DA SERRA": "paulo", "São Paulo - CLÍNICA TATUAPÉ": "karina", "São Paulo - CLÍNICA ZONA NORTE": "karina", "São Paulo - UNIDADE AVANÇADA SALVALUS": "karina"};
+
+        let regionaisDesbloqueadas = new Set();
+        let pendenciaAuthRegional = null;
+
+        function getRegionalKeyDaUnidade(uf, unidade) {
+            if (!uf) return null;
+            if (uf !== "SP") return UF_TO_REGIONAL[uf] || null;
+            if (unidade && SP_UNIT_TO_REGIONAL[unidade]) return SP_UNIT_TO_REGIONAL[unidade];
+            return "sp_qualquer";
+        }
+
+        function regionalEstaDesbloqueada(regKey) {
+            if (!regKey) return true;
+            if (adminDesbloqueado || regionaisDesbloqueadas.has("ADMIN")) return true;
+            if (regKey === "sp_qualquer") {
+                return ["isis", "karina", "natalia", "paulo"].some(k => regionaisDesbloqueadas.has(k));
+            }
+            return regionaisDesbloqueadas.has(regKey);
+        }
+
+        function abrirAuthRegional(uf, unidadeVal, regKey) {
+            pendenciaAuthRegional = { uf, unidadeVal, regKey };
+            const mgrName = regKey === "sp_qualquer"
+                ? "Regional SP (Isis, Karina, Natália ou Paulo)"
+                : (REGIONAIS_CONFIG[regKey] ? REGIONAIS_CONFIG[regKey].nome : "Gerente Regional");
+            document.getElementById("auth-unit-name").textContent = unidadeVal === "OUTRA" ? `${uf} • Nova Unidade` : `${uf} • ${unidadeVal}`;
+            document.getElementById("auth-manager-name").textContent = mgrName;
+            document.getElementById("regional-password-input").value = "";
+            document.getElementById("regional-error-msg").classList.add("hidden");
+            document.getElementById("regional-auth-modal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("regional-password-input").focus(), 100);
+        }
+
+        function cancelarAuthRegional() {
+            document.getElementById("regional-auth-modal").classList.add("hidden");
+            pendenciaAuthRegional = null;
+            document.getElementById("unidade-select").value = "";
+            document.getElementById("unidade-custom").classList.add("hidden");
+            baseUnidadeAtual = [];
+            document.getElementById("unit-banner").classList.add("hidden");
+            document.getElementById("btn-tudo-ok").classList.add("hidden");
+            renderizarTabelaUnidade();
+        }
+
+        function validarSenhaRegional() {
+            if (!pendenciaAuthRegional) return;
+            const digitada = (document.getElementById("regional-password-input").value || "").trim().toLowerCase();
+            const { regKey } = pendenciaAuthRegional;
+
+            let autorizado = false;
+            if (digitada === ADMIN_PASSWORD.toLowerCase()) {
+                regionaisDesbloqueadas.add("ADMIN");
+                autorizado = true;
+            } else if (regKey === "sp_qualquer") {
+                for (const k of ["isis", "karina", "natalia", "paulo"]) {
+                    if (digitada === REGIONAIS_CONFIG[k].senha) {
+                        regionaisDesbloqueadas.add(k);
+                        autorizado = true;
+                        break;
+                    }
+                }
+            } else if (REGIONAIS_CONFIG[regKey] && digitada === REGIONAIS_CONFIG[regKey].senha) {
+                regionaisDesbloqueadas.add(regKey);
+                autorizado = true;
+            }
+
+            if (!autorizado) {
+                document.getElementById("regional-error-msg").classList.remove("hidden");
+                document.getElementById("regional-password-input").select();
+                return;
+            }
+
+            document.getElementById("regional-auth-modal").classList.add("hidden");
+            const pend = pendenciaAuthRegional;
+            pendenciaAuthRegional = null;
+            carregarUnidadeSelecionada(true);
+        }
+
+        function bloquearSessaoRegional() {
+            regionaisDesbloqueadas.clear();
+            document.getElementById("unidade-select").value = "";
+            document.getElementById("unidade-custom").classList.add("hidden");
+            baseUnidadeAtual = [];
+            document.getElementById("unit-banner").classList.add("hidden");
+            document.getElementById("btn-tudo-ok").classList.add("hidden");
+            fecharFormulario();
+            renderizarTabelaUnidade();
+        }
+
+        function atualizarBadgeRegionalBanner(regKey) {
+            const badge = document.getElementById("regional-auth-badge");
+            const badgeTxt = document.getElementById("regional-auth-badge-text");
+            const btnSair = document.getElementById("btn-sair-regional");
+            if (!badge || !badgeTxt || !btnSair) return;
+            if (regionaisDesbloqueadas.has("ADMIN") || adminDesbloqueado) {
+                badgeTxt.textContent = "Acesso Admin";
+                badge.classList.remove("hidden");
+                btnSair.classList.remove("hidden");
+            } else if (regKey && REGIONAIS_CONFIG[regKey]) {
+                badgeTxt.textContent = "Regional: " + REGIONAIS_CONFIG[regKey].nome;
+                badge.classList.remove("hidden");
+                btnSair.classList.remove("hidden");
+            } else {
+                badge.classList.add("hidden");
+                btnSair.classList.add("hidden");
+            }
+        }
         const UNIDADES_POR_UF = {"AL": ["Maceió - ADMINISTRATIVO MACEIÓ", "Maceió - CLÍNICA FERNANDES LIMA"], "AM": ["Manaus - ADMINISTRATIVO MANAUS", "Manaus - CLÍNICA DISTRITO", "Manaus - CLÍNICA DUQUE DE CAXIAS", "Manaus - CLÍNICA FLORES", "Manaus - CLÍNICA PARQUE 10", "Manaus - CLÍNICA SILVES", "Manaus - CLÍNICA VIEIRALVES", "Manaus - CLÍNICA ZONA LESTE"], "BA": ["Salvador - ADMINISTRATIVO SALVADOR", "Salvador - CLÍNICA ALAGOINHAS", "Salvador - CLÍNICA CAJAZEIRAS", "Salvador - CLÍNICA CAMAÇARI", "Salvador - CLÍNICA CANDEIAS", "Salvador - CLÍNICA COSTA AZUL", "Salvador - CLÍNICA FEIRA DE SANTANA", "Salvador - CLÍNICA GARIBALDI", "Salvador - CLÍNICA HORTO FLORESTAL", "Salvador - CLÍNICA LAURO DE FREITAS", "Salvador - CLÍNICA NOVA PITUBA II", "Salvador - CLÍNICA PITUBA I", "Salvador - CLÍNICA PITUBA II", "Salvador - CLÍNICA PRAIA DO FORTE", "Salvador - CLÍNICA SIMÕES FILHO", "Salvador - CLÍNICA URUGUAI", "Salvador - CLÍNICA VASCO DA GAMA"], "CE": ["Fortaleza - ADMINISTRATIVO FORTALEZA - 1150", "Fortaleza - AMBULATÓRIO AERIS", "Fortaleza - AMBULATÓRIO ESMALTEC", "Fortaleza - AMBULATÓRIO TINTAS HIDRACOR", "Fortaleza - AMBULATÓRIO VICUNHA FIAÇÃO", "Fortaleza - AMBULATÓRIO VICUNHA TECELAGEM", "Fortaleza - AMBULATÓRIO VICUNHA UNIDADE III - PACAJUS", "Fortaleza - CLÍNICA ANTÔNIO SALES", "Fortaleza - CLÍNICA AQUARELA", "Fortaleza - CLÍNICA BARÃO DE STUDART", "Fortaleza - CLÍNICA CONJUNTO CEARÁ", "Fortaleza - CLÍNICA DAS MARIAS", "Fortaleza - CLÍNICA DOM MANUEL", "Fortaleza - CLÍNICA FRANCISCO SÁ", "Fortaleza - CLÍNICA HERÁCLITO GRAÇA", "Fortaleza - CLÍNICA JOAQUIM TÁVORA", "Fortaleza - CLÍNICA JOSÉ WALTER", "Fortaleza - CLÍNICA LOBO FILHO", "Fortaleza - CLÍNICA MARACANAÚ", "Fortaleza - CLÍNICA MESSEJANA", "Fortaleza - CLÍNICA MONTE CASTELO", "Fortaleza - CLÍNICA MONTESE", "Fortaleza - CLÍNICA PECÉM", "Fortaleza - CLÍNICA RODRIGUES JÚNIOR", "Fortaleza - CLÍNICA SANTA MARIA", "Fortaleza - CLÍNICA SÃO GERARDO", "Juazeiro do Norte - CLÍNICA PADRE CÍCERO"], "DF": ["Brasilia - PRONTO ATENDIMENTO TAGUATINGA", "Brasília - CEILANDIA", "Brasília - CLÍNICA ASA SUL", "Brasília - CLÍNICA GAMA", "Brasília - CLÍNICA TAGUATINGA NORTE", "Brasília - CLÍNICA TAGUATINGA SUL"], "GO": ["Anápolis - CLÍNICA SETOR CENTRAL", "Chapadão do Céu - CLÍNICA CHAPADÃO DO CÉU", "Goiânia - CLÍNICA AV 85", "Goiânia - CLÍNICA C-139", "Goiânia - CLÍNICA C-147", "Goiânia - CLÍNICA CASTELO BRANCO", "Goiânia - CLÍNICA MINEIRA DE APARECIDA", "Goiânia - CLÍNICA RIO ARAGUAIA", "Goiânia - CLÍNICA SETOR CENTRAL", "Goiânia - CLÍNICA SETOR SUL", "Quirinópolis - CLÍNICA QUIRINÓPOLIS", "Rio Verde - CLÍNICA RIO VERDE"], "MA": ["São Luis - CLÍNICA HOLANDESES", "São Luis - CLÍNICA LIA VARELLA", "São Luis - CLÍNICA SÃO LUÍS"], "MG": ["Alfenas - CLÍNICA ALFENAS", "Belo Horizonte - CLÍNICA AUGUSTO DE LIMA", "Belo Horizonte - CLÍNICA BARREIRO", "Belo Horizonte - CLÍNICA MAIS SAÚDE SANTA EFIGÊNIA", "Belo Horizonte - CLÍNICA MINERVA", "Belo Horizonte - CLÍNICA OCTAVIANO NEVES", "Belo Horizonte - CLÍNICA VENDA NOVA", "Betim - CLÍNICA BETIM NDI", "Contagem - CLÍNICA ELDORADO NDI", "Contagem - CLÍNICA PROCLIN ELDORADO", "Divinópolis - CLÍNICA SANTA MÔNICA", "Montes Claros - CLÍNICA DOUTOR SANTOS", "Poços de Caldas - CLÍNICA POÇOS DE CALDAS", "Santa Juliana - CLÍNICA SANTA JULIANA", "São Francisco de Sales - CLÍNICA SÃO FRANCISCO DE SALES", "Uberaba - CLÍNICA UBERABA", "Uberlandia - CLÍNICA ITUIUTABA", "Uberlandia - CLÍNICA MARECHAL DEODORO", "Uberlandia - CLÍNICA UBERLÂNDIA"], "MS": ["Campo Grande - CLÍNICA JARDIM DOS ESTADOS", "Campo Grande - CLÍNICA MONTE CASTELO", "Campo Grande - CLÍNICA SONORA", "Dourados - CLÍNICA JARDIM CENTRAL", "Dourados - CLÍNICA RIO BRILHANTE", "Três Lagoas - CLÍNICA TRÊS LAGOAS"], "MT": ["Rondonópolis - CLÍNICA JARDIM GUANABARA"], "PA": ["Belém - ADMINISTRATIVO BELÉM", "Belém - CLÍNICA AUGUSTO MONTENEGRO", "Belém - CLÍNICA BATISTA CAMPOS", "Belém - CLÍNICA LOMAS VALENTINAS", "Belém - CLÍNICA MARCO", "Belém - CLÍNICA METROPOLITANA", "Belém - CLÍNICA MUNDURUCUS", "Parauapebas - CLÍNICA RIO AZUL"], "PB": ["Campina Grande - CLÍNICA CAMPINENSE", "João Pessoa - ADMINISTRATIVO JOÃO PESSOA", "João Pessoa - CLÍNICA ARIANO SUASSUNA"], "PE": ["Recife - ADMINISTRATIVO RECIFE", "Recife - CLÍNICA BARÃO DE ITAMARACÁ", "Recife - CLÍNICA BOA VIAGEM", "Recife - CLÍNICA CABO", "Recife - CLÍNICA CASA FORTE", "Recife - CLÍNICA CONSELHEIRO AGUIAR", "Recife - CLÍNICA DA MULHER", "Recife - CLÍNICA DUARTE COELHO", "Recife - CLÍNICA EPAMINONDAS", "Recife - CLÍNICA ESPINHEIRO", "Recife - CLÍNICA GRAÇAS", "Recife - CLÍNICA MÁRIO DOMINGUES", "Recife - CLÍNICA OLINDA", "Recife - CLÍNICA PEDRO DA HORA", "Recife - CLÍNICA PIEDADE", "Recife - CLÍNICA PONTE VERDE", "Recife - CLÍNICA RECIFE"], "PI": ["Teresina - CLÍNICA DIB TAJRA", "Teresina - CLÍNICA HONÓRIO DE PAIVA"], "PR": ["Curitiba - ADMINISTRATIVO CURITIBA", "Curitiba - CLÍNICA ARAUCÁRIA", "Curitiba - CLÍNICA BOQUEIRÃO", "Curitiba - CLÍNICA CENTRO", "Curitiba - CLÍNICA MERCÊS", "Curitiba - CLÍNICA PINHAIS", "Curitiba - CLÍNICA SÃO JOSÉ DOS PINHAIS", "Curitiba - CLÍNICA SÃO LOURENÇO", "Curitiba - CLÍNICA ÁGUA VERDE", "Londrina - CLÍNICA BELA SUÍÇA", "Londrina - CLÍNICA PAES LEME"], "RJ": ["Rio de Janeiro - CLÍNICA DUQUE DE CAXIAS", "Rio de Janeiro - CLÍNICA JACAREPAGUÁ", "Rio de Janeiro - CLÍNICA JOSE DE ASSIS FERREIRA", "Rio de Janeiro - CLÍNICA MADUREIRA", "Rio de Janeiro - CLÍNICA NITERÓI", "Rio de Janeiro - UNIDADE AVANÇADA CIDADE NOVA", "Rio de Janeiro - UNIDADE AVANÇADA SÃO GONÇALO", "Rio de Janeiro - UNIDADE AVANÇADA ZONA OESTE"], "RN": ["Mossoró - CLÍNICA RODOLFO FERNANDES", "Natal - AMBULATÓRIO GUARARAPES", "Natal - AMBULATÓRIO VICUNHA UNIDADE II – NATAL", "Natal - CLINICA CENTRO", "Natal - CLÍNICA ALECRIM", "Natal - CLÍNICA E DIAGNÓSTICO ADOLFO PINHEIRO", "Natal - CLÍNICA FELIPE CAMARÃO", "Natal - CLÍNICA ZONA NORTE", "Natal - CLÍNICA ZONA SUL"], "RS": ["Canoas - CLÍNICA CANOAS", "Gravataí - CLÍNICA GRAVATAÍ", "Guaíba - CLÍNICA GUAÍBA", "Novo Hamburgo - CLÍNICA NOVO HAMBURGO", "Rio Grande Do Sul - CLÍNICA CACHOEIRINHA", "Rio Grande Do Sul - CLÍNICA HUMANIZA", "Rio Grande Do Sul - CLÍNICA MAIS", "Rio Grande Do Sul - CLÍNICA VIAMÃO", "Rio Grande Do Sul - CLÍNICA WALLIG", "São Leopoldo - CLÍNICA SÃO LEOPOLDO"], "SC": ["Bauneário Camburiú - CLÍNICA CORAÇÃO", "Blumenau - CLÍNICA BLUMENAU", "Indaial - CLÍNICA INDAIAL", "Itajaí - CLÍNICA ITAJAÍ", "Jaraguá do Sul - CLÍNICA JARAGUÁ DO SUL", "Joinville - ADMINISTRATIVO SANTA CATARINA", "Joinville - CLÍNICA AMÉRICA", "Joinville - CLÍNICA JOINVILLE", "Joinville - CLÍNICA ZONA LESTE"], "SE": ["Aracaju - CLÍNICA ARACAJÚ", "Aracaju - CLÍNICA CAMPOS DE SERGIPE", "Aracaju - CLÍNICA HERMES FONTES"], "SP": ["ABC - CLÍNICA DIADEMA", "ABC - CLÍNICA MAUÁ", "ABC - CLÍNICA RIBEIRÃO PIRES", "ABC - CLÍNICA SANTO ANDRÉ 1 - IPSA", "ABC - CLÍNICA SANTO ANDRÉ 2", "ABC - CLÍNICA SÃO BERNARDO 1", "ABC - CLÍNICA SÃO BERNARDO 3", "ABC - CLÍNICA SÃO BERNARDO 4", "ABC - CLÍNICA SÃO CAETANO", "Americana - CLÍNICA AMERICANA", "Americana - CLÍNICA SUMARÉ", "Araraquara - CLÍNICA 9 DE JULHO", "Araraquara - CLÍNICA ARARAQUARA", "Araraquara - CLÍNICA JARDIM PRIMAVERA", "Baixada Santista - CLÍNICA FREI GALVÃO SANTOS", "Baixada Santista - CLÍNICA FREI GALVÃO SÃO VICENTE", "Bauru - CLÍNICA RODRIGUES DE ABREU", "Campinas - CLÍNICA ANDRADE NEVES 1", "Campinas - CLÍNICA ANDRADE NEVES 2", "Campinas - CLÍNICA E DIAGNÓSTICO CAMPINAS", "Capivari - CLÍNICA CAPIVARI", "Clementina - CLÍNICA CLEMENTINA", "Fernandópolis - CLÍNICA FERNADÓPOLIS", "Franca - CLÍNICA DE ESPECIALIDADES FRANCA (ANEXO AO HOSPITAL FRANCA)", "Franca - CLÍNICA FRANCA", "Guaíra - CLÍNICA GUAÍRA", "Jaboticabal - CLÍNICA GUARIBA", "Jaboticabal - CLÍNICA JABOTICABAL", "Jaboticabal - CLÍNICA PRADÓPOLIS", "Jacareí - CLÍNICA ATTENTIS", "Jaú - CLÍNICA JAÚ", "Jundiaí - CLÍNICA JUNDIAÍ", "Jundiaí - CLÍNICA POLVILHO", "Jundiaí - CLÍNICA VÁRZEA PAULISTA", "Limeira - CLÍNICA ESPAÇO SAÚDE II", "Limeira - CLÍNICA IRACEMÁPOLIS", "Limeira - CLÍNICA TRAJANO DE BARROS", "Lins - CLÍNICA LINS CENTRO", "Mirassol - CLÍNICA MIRASSOL", "Orindiúva - CLÍNICA ORINDIÚVA", "Ouroeste - CLÍNICA OUROESTE", "Piracicaba - CLÍNICA CAMPOS SALES", "Piracicaba - CLÍNICA E DIAGNÓSTICO PRUDENTE DE MORAES", "Piracicaba - NOVA OFTALMOLOGIA PIRACICABA", "Pirassununga - CLÍNICA PIRASSUNUNGA", "Porto Ferreira - CLÍNICA ALCEBÍADES", "Porto Ferreira - CLÍNICA SANTA RITA", "Porto Ferreira - CLÍNICA TAMBAÚ", "Porto Ferreira - CLÍNICA VARGEM GRANDE DO SUL", "Potirendaba - CLÍNICA POTIRENDABA", "Ribeirao Preto - PA RIBEIRAO PRETO", "Ribeirão Preto - ADMINISTRATIVO RIBEIRÃO PRETO - PORTUGAL 545", "Ribeirão Preto - CLÍNICA GARIBALDI", "Ribeirão Preto - CLÍNICA LUÍS ANTÔNIO", "Ribeirão Preto - CLÍNICA MAIS SAÚDE", "Ribeirão Preto - CLÍNICA MORRO AGUDO", "Ribeirão Preto - CLÍNICA NOVO HORIZONTE", "Ribeirão Preto - CLÍNICA NUPORANGA", "Ribeirão Preto - CLÍNICA SERRANA", "Santo André - CLÍNICA SANTO ANDRÉ 3", "Santo André - UNIDADE AVANÇADA SANTO ANDRÉ", "Sertãozinho - CLÍNICA BARÃO DO RIO BRANCO", "Sertãozinho - HOSPITAL NETTO CAMPELO", "Sorocaba - ADMINISTRATIVO SOROCABA - 454", "Sorocaba - CLÍNICA ITAVUVU", "Sorocaba - CLÍNICA ITÚ", "Sorocaba - CLÍNICA PENHA", "Sorocaba - CLÍNICA RODRIGUES PACHECO", "Sorocaba - CLÍNICA SANTA CLARA", "Sorocaba - CLÍNICA TRUJILLO 1", "Sorocaba - CLÍNICA TRUJILLO 2", "SÃO CARLOS - PA SÃO CARLOS", "São Bernardo Do Campo - CENTRO CLINICO PRESTES MAIA", "São Bernardo do Campo - AMBULATÓRIO DEAMB", "São Bernardo do Campo - CLÍNICA ABC", "São Carlos - CLÍNICA GUERINO OSVALDO", "São Carlos - CLÍNICA IBATÉ", "São José do Rio Preto - CLÍNICA BOA VISTA", "São José do Rio Preto - CLÍNICA ESPAÇO INFANTIL", "São José do Rio Preto - CLÍNICA ESPAÇO MAIS SAÚDE", "São José dos Campos - CLÍNICA CENTRO MÉDICO (ESPECIALIDADES)", "São José dos Campos - CLÍNICA PRÓ INFÂNCIA", "São Paulo - ADMINISTRATIVO SÃO BERNARDO - DOMOS", "São Paulo - ADMINISTRATIVO SÃO PAULO - 777", "São Paulo - ADMINISTRATIVO SÃO PAULO - 867", "São Paulo - AMBULATÓRIO AUTOMETAL LTDA", "São Paulo - AMBULATÓRIO DERDIC", "São Paulo - AMBULATÓRIO DISTRIBUIDORA ALTO MOTIVA", "São Paulo - AMBULATÓRIO EMP CLIENTES - SEMOP - MED - EQUIPE", "São Paulo - AMBULATÓRIO LORENZETTI MOOCA", "São Paulo - AMBULATÓRIO MATRIZ CARREFOUR", "São Paulo - AMBULATÓRIO MERCEDES", "São Paulo - AMBULATÓRIO PRODESP", "São Paulo - AMBULATÓRIO PUC", "São Paulo - AMBULATÓRIO SAMBAIBA GARAGEM 4", "São Paulo - AMBULATÓRIO TIETE VEÍCULOS", "São Paulo - CENTRO CLINICO SÃO MIGUEL", "São Paulo - CLÍNICA ALPHAVILLE", "São Paulo - CLÍNICA ANÁLIA FRANCO", "São Paulo - CLÍNICA ARUJÁ", "São Paulo - CLÍNICA AUTONOMISTAS", "São Paulo - CLÍNICA BARRA FUNDA", "São Paulo - CLÍNICA BOSQUE MAIA", "São Paulo - CLÍNICA CAIEIRAS", "São Paulo - CLÍNICA CARAPICUÍBA", "São Paulo - CLÍNICA COTIA", "São Paulo - CLÍNICA DOM PEDRO", "São Paulo - CLÍNICA E DIAGNÓSTICO ADOLFO PINHEIRO", "São Paulo - CLÍNICA E DIAGNÓSTICO CELSO GARCIA", "São Paulo - CLÍNICA E DIAGNÓSTICO HENRIQUE MAZZEI", "São Paulo - CLÍNICA E DIAGNÓSTICO ZONA OESTE", "São Paulo - CLÍNICA GUARULHOS 1", "São Paulo - CLÍNICA GUARULHOS 2", "São Paulo - CLÍNICA HERMÍNIO LEMOS", "São Paulo - CLÍNICA INTERLAGOS", "São Paulo - CLÍNICA IPIRANGA", "São Paulo - CLÍNICA ITAPEVI", "São Paulo - CLÍNICA ITAQUERA", "São Paulo - CLÍNICA ITUPEVA", "São Paulo - CLÍNICA JANDIRA 2", "São Paulo - CLÍNICA JARDIM GUARULHOS", "São Paulo - CLÍNICA LAPA", "São Paulo - CLÍNICA MOGI DAS CRUZES", "São Paulo - CLÍNICA PAULO RIZZO", "São Paulo - CLÍNICA PROFESSOR FLAVIANO DE MELO", "São Paulo - CLÍNICA SANTANA", "São Paulo - CLÍNICA SANTO ANTÔNIO", "São Paulo - CLÍNICA SUZANO", "São Paulo - CLÍNICA SÃO GABRIEL", "São Paulo - CLÍNICA TABOÃO DA SERRA", "São Paulo - CLÍNICA TATUAPÉ", "São Paulo - CLÍNICA ZONA NORTE", "São Paulo - UNIDADE AVANÇADA SALVALUS"]};
 
         // [nome, grupo, cpf_ou_crm, matricula, cargo, vinculo_asg, status, telefone, uf, unit_label, gestor1, gestor2]
@@ -682,11 +891,19 @@
 
         document.addEventListener("DOMContentLoaded", () => {
             const ufSelect = document.getElementById("uf-select");
+            const colUfSelect = document.getElementById("col-uf");
             Object.keys(UNIDADES_POR_UF).sort().forEach(uf => {
                 const opt = document.createElement("option");
                 opt.value = uf;
                 opt.textContent = uf + " (" + UNIDADES_POR_UF[uf].length + " unidades)";
                 ufSelect.appendChild(opt);
+
+                if (colUfSelect) {
+                    const opt2 = document.createElement("option");
+                    opt2.value = uf;
+                    opt2.textContent = uf;
+                    colUfSelect.appendChild(opt2);
+                }
             });
             selecionarGrupoForm("Recepção e Gestão");
             atualizarIndicadorSupabase();
@@ -731,10 +948,26 @@
             }
         }
 
-        function carregarUnidadeSelecionada() {
+        function carregarUnidadeSelecionada(skipAuthCheck = false) {
             const uf = document.getElementById("uf-select").value;
             const val = document.getElementById("unidade-select").value;
             const customInput = document.getElementById("unidade-custom");
+
+            if (!uf || !val) {
+                customInput.classList.add("hidden");
+                baseUnidadeAtual = [];
+                document.getElementById("unit-banner").classList.add("hidden");
+                document.getElementById("btn-tudo-ok").classList.add("hidden");
+                renderizarTabelaUnidade();
+                return;
+            }
+
+            const regKey = getRegionalKeyDaUnidade(uf, val);
+            if (!skipAuthCheck && !regionalEstaDesbloqueada(regKey)) {
+                abrirAuthRegional(uf, val, regKey);
+                return;
+            }
+            atualizarBadgeRegionalBanner(regKey);
 
             if (val === "OUTRA") {
                 customInput.classList.remove("hidden");
@@ -744,14 +977,6 @@
                 return;
             } else {
                 customInput.classList.add("hidden");
-            }
-
-            if (!uf || !val) {
-                baseUnidadeAtual = [];
-                document.getElementById("unit-banner").classList.add("hidden");
-                document.getElementById("btn-tudo-ok").classList.add("hidden");
-                renderizarTabelaUnidade();
-                return;
             }
 
             baseUnidadeAtual = RAW_BASE_HC
@@ -902,11 +1127,33 @@
             document.getElementById("form-main-title").textContent = "Incluir Novo Colaborador / Médico em " + uName;
             document.getElementById("btn-submit-form").innerHTML = '<i class="fa-solid fa-plus"></i><span>Incluir na Unidade</span>';
             limparCamposForm();
+            preencherUnidadeNoForm(uf, uName, false);
             const defaultGrp = filtroGrupoAtual !== "TODOS" ? filtroGrupoAtual : "Recepção e Gestão";
             selecionarGrupoForm(defaultGrp, false); // false = modo inclusão (mostra campo CPF para preencher)
             const secForm = document.getElementById("section-formulario");
             secForm.classList.remove("hidden");
             secForm.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function atualizarUnidadesFormTransferencia(unidadeSelecionada = "") {
+            const ufForm = document.getElementById("col-uf").value;
+            const unidForm = document.getElementById("col-unidade");
+            const lista = UNIDADES_POR_UF[ufForm] ? [...UNIDADES_POR_UF[ufForm]] : [];
+            if (unidadeSelecionada && !lista.includes(unidadeSelecionada)) {
+                lista.unshift(unidadeSelecionada);
+            }
+            unidForm.innerHTML = lista.map(u => `<option value="${u.replace(/"/g, '&quot;')}">${u}</option>`).join('');
+            if (unidadeSelecionada) unidForm.value = unidadeSelecionada;
+        }
+
+        function preencherUnidadeNoForm(ufVal, unidadeVal, isEditMode) {
+            const box = document.getElementById("field-transferencia-box");
+            const colUf = document.getElementById("col-uf");
+            if (box) box.classList.toggle("hidden", !isEditMode);
+            if (colUf && ufVal) {
+                colUf.value = ufVal;
+                atualizarUnidadesFormTransferencia(unidadeVal);
+            }
         }
 
         function editarColaborador(id) {
@@ -926,6 +1173,7 @@
             document.getElementById("col-matricula").value = reg.matricula === "CORPO CLÍNICO" ? "" : (reg.matricula || "");
             document.getElementById("col-status").value = reg.status || "Ativo (a)";
             document.getElementById("col-telefone").value = reg.telefone || "";
+            preencherUnidadeNoForm(reg.uf, reg.unidade, true);
 
             const cargoSelect = document.getElementById("col-cargo");
             let baseCargo = reg.cargo;
@@ -1083,13 +1331,22 @@
 
             const cargoFinal = (grupoFormAtual === "Médicos" && especialidade) ? `${cargo} - ${especialidade}` : cargo;
 
+            let itemSalvoParaSync = null;
+            let foiTransferido = false;
+            let destinoTransferenciaTxt = "";
+
             if (editId) {
                 const idx = baseUnidadeAtual.findIndex(r => r.id === editId);
                 if (idx !== -1) {
                     const prev = baseUnidadeAtual[idx];
+                    const novaUf = (document.getElementById("col-uf") && document.getElementById("col-uf").value) ? document.getElementById("col-uf").value : prev.uf;
+                    const novaUnidade = (document.getElementById("col-unidade") && document.getElementById("col-unidade").value) ? document.getElementById("col-unidade").value : prev.unidade;
+                    foiTransferido = (novaUf !== prev.uf || novaUnidade !== prev.unidade);
+                    destinoTransferenciaTxt = `${novaUnidade} (${novaUf})`;
+
                     // Preserva internamente o CPF original sem exibir ao coordenador
                     const cpfFinal = prev.acaoConferencia === 'NOVO INCLUÍDO' ? (cpfDigitado || prev.cpf) : prev.cpf;
-                    baseUnidadeAtual[idx] = {
+                    const updatedObj = {
                         ...prev,
                         nome,
                         grupo: grupoFormAtual,
@@ -1100,11 +1357,15 @@
                         vinculoASG,
                         status,
                         telefone,
+                        uf: novaUf,
+                        unidade: novaUnidade,
                         gestor1: gestor1 || prev.gestor1,
                         gestor2: gestor2 || prev.gestor2,
                         acaoConferencia: prev.acaoConferencia === 'NOVO INCLUÍDO' ? 'NOVO INCLUÍDO' : 'ALTERADO'
                     };
-                    // Sincroniza também na base nacional para o relatório admin
+                    itemSalvoParaSync = updatedObj;
+
+                    // Sincroniza também na base nacional para o relatório admin e para a nova unidade
                     if (typeof prev.globalIdx === 'number' && RAW_BASE_HC[prev.globalIdx]) {
                         RAW_BASE_HC[prev.globalIdx][0] = nome;
                         RAW_BASE_HC[prev.globalIdx][1] = grupoFormAtual;
@@ -1113,6 +1374,27 @@
                         RAW_BASE_HC[prev.globalIdx][5] = vinculoASG;
                         RAW_BASE_HC[prev.globalIdx][6] = status;
                         RAW_BASE_HC[prev.globalIdx][7] = telefone;
+                        RAW_BASE_HC[prev.globalIdx][8] = novaUf;
+                        RAW_BASE_HC[prev.globalIdx][9] = novaUnidade;
+                    } else {
+                        const rawIdx = RAW_BASE_HC.findIndex(r => r[0] === prev.nome && r[8] === prev.uf && r[9] === prev.unidade);
+                        if (rawIdx !== -1) {
+                            RAW_BASE_HC[rawIdx][0] = nome;
+                            RAW_BASE_HC[rawIdx][1] = grupoFormAtual;
+                            RAW_BASE_HC[rawIdx][3] = grupoFormAtual === "Médicos" ? "CORPO CLÍNICO" : matricula;
+                            RAW_BASE_HC[rawIdx][4] = cargoFinal;
+                            RAW_BASE_HC[rawIdx][5] = vinculoASG;
+                            RAW_BASE_HC[rawIdx][6] = status;
+                            RAW_BASE_HC[rawIdx][7] = telefone;
+                            RAW_BASE_HC[rawIdx][8] = novaUf;
+                            RAW_BASE_HC[rawIdx][9] = novaUnidade;
+                        }
+                    }
+
+                    if (foiTransferido) {
+                        baseUnidadeAtual.splice(idx, 1);
+                    } else {
+                        baseUnidadeAtual[idx] = updatedObj;
                     }
                 }
             } else {
@@ -1140,10 +1422,13 @@
                 ]);
             }
 
-            const savedItem = editId ? baseUnidadeAtual.find(r => r.id === editId) : baseUnidadeAtual[0];
+            const savedItem = editId ? itemSalvoParaSync : baseUnidadeAtual[0];
             if (savedItem) salvarAlteracaoNoSupabase(savedItem);
             fecharFormulario();
             renderizarTabelaUnidade();
+            if (foiTransferido) {
+                alert(`Transferência salva com sucesso! ${nome} foi movido(a) para ${destinoTransferenciaTxt}.`);
+            }
         }
 
         function confirmarUnidadeTudoOk() {
